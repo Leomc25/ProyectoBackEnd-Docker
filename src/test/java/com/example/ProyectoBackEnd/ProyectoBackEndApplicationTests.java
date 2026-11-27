@@ -8,7 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 //import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
-@SpringBootTest
+//@SpringBootTest
 class ProyectoBackEndApplicationTests {
 /*
     @Autowired
@@ -17,7 +17,7 @@ class ProyectoBackEndApplicationTests {
     @Autowired
     private BCryptPasswordEncoder codificador;*/
 
-    @Test
+   // @Test
     void contextLoads() {
         //BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 

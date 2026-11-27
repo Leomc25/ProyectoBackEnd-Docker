@@ -38,13 +38,13 @@ public class UsuarioController {
     }
 
     @PostMapping
-    public void guardar(@RequestBody UsuarioEntity usuario) {
+    public void guardarUsuario(@RequestBody UsuarioEntity usuario) {
         log.info("API: Guardando nuevo usuario: {}", usuario.getUsuario());
         usuarioService.guardarUsuario(usuario);
     }
 
     @DeleteMapping("/{id}")
-    public void eliminar(@PathVariable Integer id) {
+    public void eliminarUsuario(@PathVariable Integer id) {
         log.info("API: Eliminando (lógico) usuario con ID: {}", id);
         usuarioService.eliminarUsuario(id);
     }

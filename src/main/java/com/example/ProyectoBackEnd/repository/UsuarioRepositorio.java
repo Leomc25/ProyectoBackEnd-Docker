@@ -27,8 +27,9 @@ public interface UsuarioRepositorio extends JpaRepository<UsuarioEntity, Integer
 
     List<UsuarioEntity> findByEstado(@Param("estado") Integer estado);
 
+    /*
     @Modifying
     @Transactional
     @Query("UPDATE UsuarioEntity u SET u.estado = 0, u.fechaEliminacion = :fecha WHERE u.idUsuario = :id")
-    void eliminarLogico(@Param("id") Integer id, @Param("fecha") LocalDateTime fecha);
+    void eliminarLogico(@Param("id") Integer id, @Param("fecha") LocalDateTime fecha);*/
 }

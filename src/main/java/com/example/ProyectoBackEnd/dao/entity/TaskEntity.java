@@ -5,20 +5,11 @@
 package com.example.ProyectoBackEnd.dao.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import java.time.LocalDateTime;
-
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.hateoas.RepresentationModel;
 
 @Entity
 @Table(name = "tareas")
@@ -26,7 +17,7 @@ import org.springframework.hateoas.RepresentationModel;
 @AllArgsConstructor
 @NoArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
-public class TaskEntity extends RepresentationModel<TaskEntity> {
+public class TaskEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -38,13 +29,12 @@ public class TaskEntity extends RepresentationModel<TaskEntity> {
 
     @Column(nullable = false, length = 50)
     private String estado;
-  
 
     @Column(name = "fecha_creacion", insertable = false, updatable = false)
     private LocalDateTime fechaCreacion;
 
     @ManyToOne
-    @JoinColumn(name = "usuario_id", referencedColumnName = "id_usuarios") // Quita el insertable/updatable false
+    @JoinColumn(name = "usuario_id", referencedColumnName = "id_usuarios")
+    @JsonIgnoreProperties({"contrasena", "hibernateLazyInitializer", "handler"})
     private UsuarioEntity usuario;
-
 }
