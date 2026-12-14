@@ -22,6 +22,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+
 @Aspect
 @Component
 public class LogginAspect {
@@ -42,6 +45,8 @@ public class LogginAspect {
         // Excluir métodos auxiliares internos para no ensuciar la auditoría
         if ("buscarPorNombre".equals(nombreMetodo)
                 || "buscarPorId".equals(nombreMetodo)
+                || "listarTodos".equals(nombreMetodo)
+                || "listarEliminados".equals(nombreMetodo)
                 || nombreMetodo.toLowerCase().contains("auditoria")) {
             return joinPoint.proceed();
         }
@@ -99,23 +104,15 @@ public class LogginAspect {
 
     private String identificarUsuario(ProceedingJoinPoint joinPoint, String nombreMetodo) {
         // Prioridad 1: Header HTTP 'X-Usuario-Logueado' o Sesión HTTP
+        // Prioridad 0: Usuario autenticado vía JWT en SecurityContextHolder
         try {
-            ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
-            if (attrs != null) {
-                HttpServletRequest request = attrs.getRequest();
-                String headerUsuario = request.getHeader("X-Usuario-Logueado");
-                if (headerUsuario != null && !headerUsuario.trim().isEmpty() && !"null".equalsIgnoreCase(headerUsuario.trim())) {
-                    return headerUsuario.trim();
-                }
-
-                HttpSession session = request.getSession(false);
-                if (session != null) {
-                    UsuarioEntity ue = (UsuarioEntity) session.getAttribute("usuarioLogeado");
-                    if (ue == null) {
-                        ue = (UsuarioEntity) session.getAttribute("usuarioLogueado");
-                    }
-                    if (ue != null) {
-                        return ue.getUsuario();
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            if (auth != null && auth.isAuthenticated()) {
+                Object principal = auth.getPrincipal();
+                if (principal != null && !"anonymousUser".equalsIgnoreCase(principal.toString())) {
+                    String usernameAuth = auth.getName();
+                    if (usernameAuth != null && !usernameAuth.trim().isEmpty()) {
+                        return usernameAuth.trim();
                     }
                 }
             }
@@ -148,7 +145,8 @@ public class LogginAspect {
                         .map(UsuarioEntity::getUsuario)
                         .orElse(null);
             }
-            if (arg instanceof String && !((String) arg).trim().isEmpty()) {
+            if (arg instanceof String && !((String) arg).trim().isEmpty()
+                    && ("validarLogin".equals(nombreMetodo) || "loginAccion".equals(nombreMetodo))) {
                 return (String) arg;
             }
         }

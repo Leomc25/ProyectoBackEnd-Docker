@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import org.springframework.http.ResponseEntity;
 
 @Slf4j
 @RestController
@@ -49,11 +50,43 @@ public class UsuarioController {
         usuarioService.eliminarUsuario(id);
     }
 
+    @PutMapping("/reactivar/{id}")
+    public ResponseEntity<?> reactivarUsuario(@PathVariable Integer id) {
+        log.info("API: Reactivando usuario con ID: {}", id);
+        UsuarioEntity u = usuarioService.buscarPorId(id);
+        if (u == null) {
+            return ResponseEntity.notFound().build();
+        }
+        u.setEstado(1);
+        u.setFechaEliminacion(null);
+        usuarioService.guardarUsuario(u);
+        return ResponseEntity.ok(u);
+    }
+
     @GetMapping("/eliminados")
     public List<UsuarioEntity> listarEliminados() {
         log.info("API: Consultando lista de usuarios inactivos");
         return usuarioService.listarEliminados();
     }
+    
+    @PutMapping("/{id}")
+public ResponseEntity<?> actualizarUsuario(@PathVariable Integer id, @RequestBody UsuarioEntity datosActualizados) {
+    log.info("API: Actualizando usuario con ID: {}", id);
+    UsuarioEntity existente = usuarioService.buscarPorId(id);
+    if (existente == null) {
+        return ResponseEntity.notFound().build();
+    }
+
+    if (datosActualizados.getUsuario() != null && !datosActualizados.getUsuario().isBlank()) {
+        existente.setUsuario(datosActualizados.getUsuario());
+    }
+    if (datosActualizados.getContraseña() != null && !datosActualizados.getContraseña().isBlank()) {
+        existente.setContraseña(datosActualizados.getContraseña());
+    }
+
+    usuarioService.guardarUsuario(existente);
+    return ResponseEntity.ok(existente);
+}
 
     @GetMapping("/buscarPorNombre")
     public EntityModel<UsuarioEntity> buscarPorNombre(@RequestParam("usuario") String nombre) {

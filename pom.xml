@@ -26,9 +26,14 @@
         <tag/>
         <url/>
     </scm>
+    <!--
     <properties>
         <java.version>17</java.version>
         <start-class>com.tuproyecto.ProyectoBackEndApplication</start-class>
+    </properties>Se puso como comentario para poder tener un mejor manejo de los archivos maven-->
+    <properties>
+        <java.version>17</java.version>
+        <start-class>com.example.ProyectoBackEnd.ProyectoBackEndApplication</start-class>
     </properties>
     <dependencies>
         <dependency>
@@ -73,6 +78,40 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
+        
+        <!-- Spring Security -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+
+        <!-- JWT (JJWT 0.12.6 compatible con Java 17 y Spring Boot 3.5) -->
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-api</artifactId>
+            <version>0.12.6</version>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-impl</artifactId>
+            <version>0.12.6</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-jackson</artifactId>
+            <version>0.12.6</version>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- Pruebas de Spring Security -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        
+        
                 
          
         

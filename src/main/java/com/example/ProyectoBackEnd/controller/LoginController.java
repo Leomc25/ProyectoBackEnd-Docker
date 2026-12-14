@@ -16,6 +16,10 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
+import com.example.ProyectoBackEnd.config.JwtUtil;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 @Slf4j
 @RestController
 @RequestMapping("/api/auth-rest")
@@ -27,6 +31,9 @@ public class LoginController {
 
     @Autowired
     private AuditoriaRepositorio auditoriaRepositorio;
+    
+    @Autowired
+    private JwtUtil jwtUtil;
 
     @PostMapping("/loginAccion")
     public ResponseEntity<?> loginAccion(@RequestBody UsuarioEntity ce, HttpSession session) {
@@ -65,18 +72,34 @@ public class LoginController {
         UsuarioEntity ue = usuarioService.validarLogin(ce);
         if (ue != null) {
             session.setAttribute("usuarioLogueado", ue);
-            log.info("Login exitoso. Derivando a principal.", ue.getUsuario());
+            log.info("Login exitoso para el user: {}", ue.getUsuario());
+            String token = jwtUtil.generarToken(ue.getUsuario(), ue.getRol());
+            
+            Map<String, Object> cuerpo = new LinkedHashMap<>();
+            cuerpo.put("token", token);
+            cuerpo.put("tipo", "Bearer");
+            cuerpo.put("idUsuario", ue.getIdUsuario());
+            cuerpo.put("usuario", ue.getUsuario());
+            cuerpo.put("rol", ue.getRol());
+            cuerpo.put("estado", ue.getEstado());
+            cuerpo.put("_links", Map.of(
+                    "self", linkTo(methodOn(LoginController.class).obtenerUno(ue.getIdUsuario())).withSelfRel().getHref(),
+                    "tareas_principales", linkTo(methodOn(TaskController.class).listarPaginado(0, 5)).withRel("tareas_principales").getHref()
+            ));
 
             // Retorno con HATEOAS  
             //return EntityModel.of(ue,
             //linkTo(methodOn(LoginController.class).obtenerUno(ue.getIdUsuario())).withSelfRel(),
             //linkTo(methodOn(TaskController.class).listarPaginado(0, 5)).withRel("tareas_principales")
-            EntityModel<UsuarioEntity> recurso = EntityModel.of(ue,
+            /*EntityModel<UsuarioEntity> recurso = EntityModel.of(ue,
                     linkTo(methodOn(LoginController.class).obtenerUno(ue.getIdUsuario())).withSelfRel(),
                     linkTo(methodOn(TaskController.class).listarPaginado(0, 5)).withRel("tareas_principales"
-                    )
-            );
-            return ResponseEntity.ok(recurso);
+                    )*/
+            
+            //);
+            return ResponseEntity.ok()
+                    .header("Autorization", "Bearer " + token)
+                    .body(cuerpo);
         } else {
             log.warn("AUDITORIA: Contraseña incorrecta para el usuario {}", ce.getUsuario());
             //throw new RuntimeException("Credenciales inválidas");

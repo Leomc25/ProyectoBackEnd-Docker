@@ -1,59 +1,94 @@
 package com.example.ProyectoBackEnd;
 
 import com.example.ProyectoBackEnd.dao.entity.UsuarioEntity;
-import com.example.ProyectoBackEnd.repository.UsuarioRepositorio;
-import org.junit.jupiter.api.Assertions;
+import com.example.ProyectoBackEnd.service.UsuarioService;
+import jakarta.transaction.Transactional;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-//import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
-//@SpringBootTest
+import static org.junit.jupiter.api.Assertions.*;
+
+@SpringBootTest
 class ProyectoBackEndApplicationTests {
-/*
-    @Autowired
-    private UsuarioRepositorio urepo;
 
     @Autowired
-    private BCryptPasswordEncoder codificador;*/
+    private UsuarioService usuarioService;
 
-   // @Test
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Test
+    @DisplayName("1. Carga del contexto de Spring Boot")
     void contextLoads() {
-        //BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
-
-        /*
-            String claveAdmin = "admin123";
-        String claveUser = "12345";
-        
-        System.out.println("----------------------------------------------");
-        System.out.println("ADMIN HASH: " + encoder.encode(claveAdmin));
-        System.out.println("USER HASH: " + encoder.encode(claveUser));
-        System.out.println("----------------------------------------------");
-         */
- /*
-        ----------------------------------------------
-        Esto impacto en el Output
-ADMIN HASH: $2a$10$nWYZIxUFuJ8xzZyqQhvgju3tYcnIbbjKn3KDZuUoK9jCLSlnL8lm2
-USER HASH: $2a$10$kNe/Ocg488RK67r3LDSGpenNSzPCL.W.XiFd92HF3vKbsVLH9okei
-----------------------------------------------
-         */
- /*
- UsuarioEntity ue = new UsuarioEntity();
-        ue.setUsuario("userNuevo");
-        // Ajusta los campos según tu entidad (pueden ser nombre, apellido, etc.)
-        ue.setEstado(1);
-        ue.setRol("USER"); // No olvides el rol para que funcione la seguridad
-
-        // Aquí ocurre la encriptación
-        ue.setContraseña(codificador.encode("12345"));
-
-        // Aquí impacta en MySQL
-        UsuarioEntity a = urepo.save(ue);
-
-        // Verificación
-        Assertions.assertNotNull(a);
-        System.out.println("Usuario insertado correctamente con clave encriptada");
-         */
+        assertNotNull(usuarioService);
+        assertNotNull(passwordEncoder);
     }
 
+    @Test
+    @Transactional
+    @DisplayName("2. Guardar usuario nuevo debe encriptar la contraseña con BCrypt (con rollback automático)")
+    void guardarUsuarioNuevo_DebeEncriptarClave() {
+        UsuarioEntity nuevo = new UsuarioEntity();
+        nuevo.setUsuario("test_springboot_junit");
+        nuevo.setContraseña("clavePlana123");
+        nuevo.setRol("USER");
+
+        usuarioService.guardarUsuario(nuevo);
+
+        UsuarioEntity guardado = usuarioService.buscarPorNombre("test_springboot_junit");
+        assertNotNull(guardado);
+        assertEquals(1, guardado.getEstado());
+        assertNotEquals("clavePlana123", guardado.getContraseña());
+        assertTrue(guardado.getContraseña().startsWith("$2a$"));
+        assertTrue(passwordEncoder.matches("clavePlana123", guardado.getContraseña()));
+    }
+
+    @Test
+    @DisplayName("3. Login con usuario real 'admin' y clave correcta debe autenticar")
+    void validarLogin_AdminValido_DebeRetornarUsuario() {
+        UsuarioEntity request = new UsuarioEntity();
+        request.setUsuario("admin");
+        request.setContraseña("1234");
+
+        UsuarioEntity resultado = usuarioService.validarLogin(request);
+
+        assertNotNull(resultado);
+        assertEquals("admin", resultado.getUsuario());
+        assertEquals("ADMIN", resultado.getRol());
+    }
+
+    @Test
+    @DisplayName("4. Login con contraseña incorrecta debe devolver null")
+    void validarLogin_ClaveIncorrecta_DebeRetornarNull() {
+        UsuarioEntity request = new UsuarioEntity();
+        request.setUsuario("admin");
+        request.setContraseña("clave_incorrecta_999");
+
+        UsuarioEntity resultado = usuarioService.validarLogin(request);
+
+        assertNull(resultado);
+    }
+
+    @Test
+    @Transactional
+    @DisplayName("5. Eliminación lógica debe cambiar estado a 0 sin afectar BD real (rollback)")
+    void eliminarUsuario_DebeCambiarEstadoACero() {
+        UsuarioEntity temp = new UsuarioEntity();
+        temp.setUsuario("temp_eliminar_junit");
+        temp.setContraseña("1234");
+        temp.setRol("USER");
+        usuarioService.guardarUsuario(temp);
+
+        UsuarioEntity creado = usuarioService.buscarPorNombre("temp_eliminar_junit");
+        assertNotNull(creado);
+
+        usuarioService.eliminarUsuario(creado.getIdUsuario());
+
+        UsuarioEntity eliminado = usuarioService.buscarPorId(creado.getIdUsuario());
+        assertEquals(0, eliminado.getEstado());
+        assertNotNull(eliminado.getFechaEliminacion());
+    }
 }
